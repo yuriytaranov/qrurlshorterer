@@ -2,7 +2,10 @@
 
 namespace app\models;
 
-use Yii;
+use yii\behaviors\TimestampBehavior;
+use yii\db\ActiveRecord;
+use yii\db\BaseActiveRecord;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "url".
@@ -18,14 +21,24 @@ use Yii;
  */
 class Url extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
     public static function tableName()
     {
         return '{{%url}}';
+    }
+
+    public function behaviors()
+    {
+        return [
+            [
+                'class' => TimestampBehavior::class,
+                'createdAtAttribute' => 'created_at',
+                'updatedAtAttribute' => 'updated_at',
+                'value' => new Expression('UNIX_TIMESTAMP()'),
+            ],
+        ];
     }
 
     /**
@@ -35,7 +48,8 @@ class Url extends \yii\db\ActiveRecord
     {
         return [
             [['clicks'], 'default', 'value' => 0],
-            [['original_url', 'short_code', 'created_at', 'updated_at'], 'required'],
+            [['original_url', 'short_code'], 'required'],
+            [['original_url'], 'url'],
             [['clicks', 'created_at', 'updated_at'], 'integer'],
             [['original_url'], 'string', 'max' => 2048],
             [['short_code'], 'string', 'max' => 10],
@@ -68,4 +82,17 @@ class Url extends \yii\db\ActiveRecord
         return $this->hasMany(UrlLog::class, ['url_id' => 'id']);
     }
 
+    public static function generateShortCode($length = 6)
+    {
+        $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        $code = '';
+        while (strlen($code) < $length) {
+            $code .= $characters[rand(0, strlen($characters) - 1)];
+        }
+
+        if (self::findOne(['short_code' => $code])) {
+            return self::generateShortCode($length);
+        }
+        return $code;
+    }
 }

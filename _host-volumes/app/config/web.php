@@ -1,10 +1,13 @@
 <?php
 
+use yii\web\UrlRule;
+
 $params = require __DIR__ . '/params.php';
 $db = require __DIR__ . '/db.php';
 
 $config = [
     'id' => 'basic',
+    'name' => 'QR Url Shortener',
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'aliases' => [
@@ -28,7 +31,15 @@ $config = [
             'cookieValidationKey' => getenv('COOKIE_VALIDATION_KEY'),
         ],
         'cache' => [
-            'class' => 'yii\caching\FileCache',
+            'class' => 'yii\redis\Cache',
+            'redis' => [
+                'class' => 'yii\redis\Connection',
+                'hostname' => getenv('REDIS_HOSTNAME'),
+                'port' => getenv('REDIS_PORT'),
+                'username' => getenv('REDIS_USERNAME'),
+                'password' => getenv('REDIS_PASSWORD'),
+                'database' => getenv('REDIS_CACHE_DATABASE'),
+            ],
         ],
         'user' => [
             'identityClass' => 'app\models\User',
@@ -56,7 +67,10 @@ $config = [
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
+            'enableStrictParsing' => false,
             'rules' => [
+                '<code:[a-zA-Z0-9]+>' => 'redirect/index',
+                '' => 'url/index',
             ],
         ],
     ],

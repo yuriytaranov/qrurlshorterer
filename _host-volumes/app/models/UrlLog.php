@@ -3,6 +3,8 @@
 namespace app\models;
 
 use Yii;
+use yii\behaviors\TimestampBehavior;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "url_log".
@@ -18,8 +20,16 @@ use Yii;
  */
 class UrlLog extends \yii\db\ActiveRecord
 {
-
-
+    public function behaviors()
+    {
+        return [
+            [
+                'class' => TimestampBehavior::class,
+                'createdAtAttribute' => 'created_at',
+                'value' => new Expression('UNIX_TIMESTAMP()'),
+            ],
+        ];
+    }
     /**
      * {@inheritdoc}
      */
