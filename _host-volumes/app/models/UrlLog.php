@@ -26,6 +26,7 @@ class UrlLog extends \yii\db\ActiveRecord
             [
                 'class' => TimestampBehavior::class,
                 'createdAtAttribute' => 'created_at',
+                'updatedAtAttribute' => false,
                 'value' => new Expression('UNIX_TIMESTAMP()'),
             ],
         ];
@@ -45,7 +46,7 @@ class UrlLog extends \yii\db\ActiveRecord
     {
         return [
             [['user_agent', 'referer'], 'default', 'value' => null],
-            [['url_id', 'ip_address', 'created_at'], 'required'],
+            [['url_id', 'ip_address'], 'required'],
             [['url_id', 'created_at'], 'integer'],
             [['user_agent'], 'string'],
             [['ip_address'], 'string', 'max' => 45],

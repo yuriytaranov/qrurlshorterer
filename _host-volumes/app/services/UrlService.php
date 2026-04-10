@@ -115,26 +115,29 @@ class UrlService
         Yii::$app->cache->delete(self::CACHE_PREFIX . $url->short_code);
     }
 
+    /**
+     * @throws \yii\db\Exception
+     */
     private function logVisit(Url $url): void
     {
         $log = new UrlLog();
         $log->url_id = $url->id;
         $log->ip_address = Yii::$app->request->userIP;
         $log->user_agent = Yii::$app->request->userAgent;
-        $log->save();
+        if(!$log->save()) {
+            throw new RuntimeException(implode(', ', $log->getFirstErrors()));
+        }
     }
 
     private function incrementClicks(Url $url): void
     {
         $url->clicks++;
-        $url->updated_at = time();
 
         if (!$url->save()) {
             Yii::error('Ошибка обновления счётчика кликов для: ' . $url->short_code);
             return;
         }
 
-        // Инвалидируем, чтобы не хранить устаревший счётчик
         $this->invalidateCache($url);
         $this->cacheUrl($url);
     }
