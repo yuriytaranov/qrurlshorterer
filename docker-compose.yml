@@ -1,0 +1,82 @@
+version: '2.2'
+
+networks:
+  default:
+
+services:
+
+  php-min:
+    build:
+      dockerfile: Dockerfile-${DOCKERFILE_FLAVOUR}
+      context: 'php'
+      target: min
+      args:
+        - PHP_BASE_IMAGE_VERSION
+        - X_LEGACY_GD_LIB
+        - PECL_XDEBUG_INSTALL_SUFFIX
+        - PECL_MONGODB_INSTALL_SUFFIX
+        - PECL_IMAGICK_INSTALL_SUFFIX
+    image: ${PHP_IMAGE_NAME}:${PHP_BASE_IMAGE_VERSION}${PHP_IMAGE_VERSION_SUFFIX}-min
+    links:
+      - db
+      - redis
+    environment:
+      - GITHUB_API_TOKEN=${GITHUB_API_TOKEN}
+      - PHP_ENABLE_XDEBUG
+      - TEST_RUNTIME_PATH=/tmp/runtime
+      - DSN=${DSN}
+      - MARIADB_USER=${MARIADB_USER}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_USERNAME=${REDIS_USERNAME}
+      - COOKIE_VALIDATION_KEY=${COOKIE_VALIDATION_KEY}
+      - REDIS_HOSTNAME=${REDIS_HOSTNAME}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_SESSION_DATABASE=${REDIS_SESSION_DATABASE}
+    volumes:
+      - ./tests:/tests:delegated
+      # Framework testing
+      - ./_host-volumes/yii2:/yii2:delegated
+      # Application testing
+      - ./_host-volumes/app:/app:delegated
+      # Composer cache
+      - ~/.composer-docker/cache:/root/.composer/cache:delegated
+    networks:
+      default:
+        aliases:
+          - php
+
+  php-dev:
+    extends:
+      service: php-min
+    build:
+      target: dev
+    image: ${PHP_IMAGE_NAME}:${PHP_BASE_IMAGE_VERSION}${PHP_IMAGE_VERSION_SUFFIX}
+
+  db:
+    image: mariadb:latest
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+  redis:
+    image: "redis:8.4.0-alpine"
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - "redis-data:/data"
+
+volumes:
+  mariadb_data:
+  redis-data:
